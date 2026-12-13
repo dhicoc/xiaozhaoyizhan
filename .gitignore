@@ -1,0 +1,17 @@
+# 浏览器会话（含登录 Cookie）—— 绝不可提交
+job/.browser/
+job/.browser_state.json
+
+# 账号库备份
+job/*.bak
+job/*.tmp
+
+# 端到端测试副本
+_dash_e2e.html
+
+# 抓取缓存与中间产物
+data/cache/
+data/新增岗位/*.csv
+
+# WorkBuddy 内部记忆与配置
+.workbuddy/

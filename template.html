@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校招驿站 · 数据看板</title>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#14181e; --panel2:#191e26; --line:#242b36;
+  --fg:#e9edf3; --fg2:#a7b1c0; --fg3:#6f7a8a;
+  --accent:#4d9dff; --accent-dim:#1d4a80; --warn:#ff6b6b; --ok:#41d18a;
+  --chip:#1c222b; --chip-on:#1d3a5c;
+}
+html[data-theme="light"]{
+  --bg:#f6f7f9; --panel:#ffffff; --panel2:#f2f4f7; --line:#dfe3ea;
+  --fg:#12161c; --fg2:#4a5361; --fg3:#8b95a5;
+  --accent:#0b62d6; --accent-dim:#cfe1fb; --warn:#d92d20; --ok:#0f9d58;
+  --chip:#eef1f5; --chip-on:#cfe1fb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1760px;margin:0 auto;padding:16px 18px 60px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 0 14px}
+.brand{font-size:17px;font-weight:650;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.meta{color:var(--fg3);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.meta b{color:var(--fg2);font-weight:600}
+.spacer{flex:1}
+button,select,input{font:inherit;color:var(--fg)}
+.btn{
+  background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+  padding:6px 11px;cursor:pointer;transition:background .12s,border-color .12s;
+}
+.btn:hover{background:var(--chip);border-color:var(--fg3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{
+  background:none;border:none;border-bottom:2px solid transparent;padding:9px 16px;
+  cursor:pointer;color:var(--fg2);font-size:14px;font-weight:550;margin-bottom:-1px;
+}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ---------- filters ---------- */
+.filters{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:12px}
+.frow{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;padding:5px 0}
+.frow+.frow{border-top:1px solid var(--line)}
+.fld{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fld>label{color:var(--fg3);font-size:12px;white-space:nowrap;min-width:52px}
+input[type=text],select{
+  background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+  padding:5px 9px;outline:none;min-width:150px;
+}
+input[type=text]:focus,select:focus{border-color:var(--accent)}
+input[type=text]{flex:1;min-width:220px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{
+  background:var(--chip);border:1px solid var(--line);border-radius:999px;
+  padding:3px 10px;cursor:pointer;font-size:12px;color:var(--fg2);
+}
+.chip:hover{border-color:var(--fg3);color:var(--fg)}
+.chip.on{background:var(--chip-on);border-color:var(--accent);color:var(--accent);font-weight:600}
+.hint{color:var(--fg3);font-size:11.5px}
+
+/* ---------- stats ---------- */
+.stats{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.card .k{color:var(--fg3);font-size:11.5px;margin-bottom:3px}
+.card .v{font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .v small{font-size:12px;color:var(--fg3);font-weight:400;margin-left:4px}
+.dists{display:flex;gap:12px;flex-wrap:wrap;flex:1}
+.dist{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 13px;min-width:255px;flex:1}
+.dist h4{margin:0 0 7px;font-size:11.5px;color:var(--fg3);font-weight:600;letter-spacing:.3px}
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:11.5px}
+.bar .n{width:96px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t{flex:1;height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar .c{width:52px;text-align:right;color:var(--fg3);font-variant-numeric:tabular-nums}
+
+/* ---------- table ---------- */
+.tbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbar{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tbar .hint{flex:1}
+.scroll{overflow:auto;max-height:64vh}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th{
+  position:sticky;top:0;z-index:2;background:var(--panel2);text-align:left;
+  padding:8px 10px;font-weight:600;color:var(--fg2);white-space:nowrap;
+  border-bottom:1px solid var(--line);cursor:pointer;user-select:none;
+}
+th:hover{color:var(--fg)}
+th .ar{color:var(--accent);margin-left:3px}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--panel2)}
+tbody tr:last-child td{border-bottom:none}
+.c-name{font-weight:600;color:var(--fg);max-width:290px}
+.c-title{max-width:420px}
+.c-pos{color:var(--fg2);max-width:250px}
+.c-loc{color:var(--fg2);max-width:170px}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{
+  display:inline-block;background:var(--chip);border-radius:4px;padding:1px 6px;
+  font-size:11px;color:var(--fg2);white-space:nowrap;
+}
+.tag.nat{color:var(--accent)}
+.nowrap{white-space:nowrap}
+.dl-ok{color:var(--ok);font-weight:600}
+.dl-soon{color:var(--warn);font-weight:600}
+.dl-over{color:var(--fg3);text-decoration:line-through}
+.act{white-space:nowrap}
+.act a{display:inline-block;padding:2px 7px;border:1px solid var(--line);border-radius:5px;font-size:11.5px;margin-right:4px}
+.act a:hover{border-color:var(--accent);text-decoration:none}
+.empty{padding:52px 20px;text-align:center;color:var(--fg3)}
+
+/* ---------- pager ---------- */
+.pager{display:flex;align-items:center;gap:9px;padding:9px 12px;border-top:1px solid var(--line);flex-wrap:wrap;font-size:12.5px}
+.pager .info{color:var(--fg3);flex:1}
+.pager button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.pager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.pager button:disabled{opacity:.38;cursor:default}
+.pager input{background:var(--panel2);border:1px solid var(--line);border-radius:6px;width:62px;padding:4px 8px;text-align:center}
+.loading{padding:60px;text-align:center;color:var(--fg3)}
+
+/* ------------------------------------------------ 求职工作台页签 */
+.jtabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.jtab{padding:7px 15px;border:1px solid var(--line);background:var(--panel);color:var(--fg2);
+  border-radius:8px;cursor:pointer;font-size:13.5px;font-family:inherit}
+.jtab:hover{border-color:var(--accent-dim);color:var(--fg)}
+.jtab.on{background:var(--chip-on);border-color:var(--accent);color:var(--fg);font-weight:600}
+
+.jcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.jcard h3{margin:0 0 12px;font-size:14.5px;color:var(--fg);font-weight:600;letter-spacing:.3px}
+.jcard h4{margin:14px 0 8px;font-size:13px;color:var(--fg2);font-weight:600}
+
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.jitem{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.jitem .k{font-size:11.5px;color:var(--fg3);margin-bottom:3px}
+.jitem .v{font-size:13.5px;color:var(--fg);word-break:break-all}
+.jitem.miss{border-color:var(--warn);border-style:dashed}
+.jitem.miss .v{color:var(--warn);font-style:italic}
+
+.jstat{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.jstat .cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:12px 18px;min-width:88px;text-align:center}
+.jstat .n{font-size:22px;font-weight:700;color:var(--fg);line-height:1.2}
+.jstat .l{font-size:11.5px;color:var(--fg3);margin-top:3px}
+
+.jrow{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.jrow:last-child{border-bottom:none}
+.jrow:hover{background:var(--panel2)}
+.jrow .co{flex:1;color:var(--fg);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jrow .dt{color:var(--fg2);white-space:nowrap;font-size:12.5px}
+.jrow .dl{font-size:12px;padding:2px 8px;border-radius:5px;white-space:nowrap;background:var(--chip);color:var(--fg2)}
+.jrow .dl.urgent{background:rgba(255,107,107,.16);color:var(--warn);font-weight:600}
+.jrow .st{font-size:12px;padding:2px 10px;border-radius:5px;background:var(--chip-on);color:var(--accent);white-space:nowrap}
+
+.jempty{color:var(--fg3);font-size:13px;padding:24px 0;text-align:center}
+.jnote{font-size:12.5px;color:var(--fg2);line-height:1.7;margin-top:10px}
+.jnote b{color:var(--fg)}
+.jpre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+  font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--fg2);
+  white-space:pre-wrap;word-break:break-all;max-height:360px;overflow:auto;line-height:1.6}
+.jpick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.jpick select{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  padding:7px 10px;border-radius:7px;font-size:13px;font-family:inherit;max-width:560px}
+.jlink{color:var(--accent);text-decoration:none;word-break:break-all}
+.jlink:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand"><span class="dot"></span>校招驿站 · 数据看板</div>
+    <div class="meta" id="meta"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn">浅色</button>
+    <button class="btn" id="exportBtn">导出当前结果 CSV</button>
+  </header>
+
+  <div id="boot" class="loading">正在解压内置数据集…</div>
+
+  <div id="app" style="display:none">
+    <div class="tabs" id="tabs"></div>
+    <div id="dataView">
+      <div class="filters" id="filters"></div>
+      <div class="stats" id="stats"></div>
+      <div class="tbox">
+        <div class="tbar">
+          <span class="hint" id="sortHint"></span>
+        </div>
+        <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+        <div class="pager" id="pager"></div>
+      </div>
+    </div>
+    <div id="jobView" style="display:none"></div>
+  </div>
+
+</div>
+
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+(function(){
+"use strict";
+
+/* ------------------------------------------------------------------ 解压 */
+async function inflate(b64){
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const ds  = new DecompressionStream("gzip");
+  const txt = await new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
+  return JSON.parse(txt);
+}
+
+/* ------------------------------------------------------------------ 字段定义 */
+const SCHEMA = {
+  campus: {
+    label: "校招信息（企业）",
+    cols: [
+      {k:"companyName",  t:"企业 / 公司",  w:"c-name",  sort:"s"},
+      {k:"industry",     t:"行业",        w:"nowrap",  sort:"s", tag:true},
+      {k:"companyNature",t:"性质",        w:"nowrap",  sort:"s", tag:true, cls:"nat"},
+      {k:"recruitmentBatch",t:"批次",     w:"nowrap",  sort:"s", tag:true},
+      {k:"type",         t:"类型",        w:"nowrap",  sort:"s", tag:true},
+      {k:"positionName", t:"岗位 / 专业",  w:"c-pos",   sort:"s"},
+      {k:"workLocation", t:"工作地点",     w:"c-loc",   sort:"s"},
+      {k:"graduateYear", t:"届",          w:"nowrap",  sort:"s"},
+      {k:"educationRequirement", t:"学历", w:"nowrap", sort:"s"},
+      {k:"recordTime",   t:"录入",        w:"nowrap",  sort:"s"},
+      {k:"deadline",     t:"截止",        w:"nowrap",  sort:"dl"},
+      {k:"clickCount",   t:"点击",        w:"nowrap",  sort:"n"},
+      {k:"_act",         t:"链接",        w:"act",     sort:null}
+    ],
+    dims: ["industry","companyNature","recruitmentBatch","graduateYear","educationRequirement"]
+  },
+  civil: {
+    label: "公考事业编信息",
+    cols: [
+      {k:"announcementTitle", t:"公告标题", w:"c-title", sort:"s"},
+      {k:"category",     t:"类别",        w:"nowrap",  sort:"s", tag:true},
+      {k:"province",     t:"省份",        w:"nowrap",  sort:"s", tag:true},
+      {k:"workLocation", t:"地点",        w:"c-loc",   sort:"s"},
+      {k:"educationRequirement", t:"学历", w:"nowrap", sort:"s"},
+      {k:"positionCount",t:"岗位数",       w:"nowrap",  sort:"n"},
+      {k:"recruitmentNumber", t:"招聘人数", w:"nowrap", sort:"n"},
+      {k:"recordDate",   t:"录入",        w:"nowrap",  sort:"s"},
+      {k:"deadline",     t:"截止",        w:"nowrap",  sort:"dl"},
+      {k:"clickCount",   t:"点击",        w:"nowrap",  sort:"n"},
+      {k:"_act",         t:"链接",        w:"act",     sort:null}
+    ],
+    dims: ["category","province","educationRequirement"]
+  }
+};
+
+const JZHW = ["上海","南京","无锡","徐州","常州","苏州","南通","连云港","淮安","盐城","扬州","镇江","泰州","宿迁",
+  "杭州","宁波","温州","嘉兴","湖州","绍兴","金华","衢州","舟山","台州","丽水",
+  "合肥","芜湖","蚌埠","淮南","马鞍山","淮北","铜陵","安庆","黄山","滁州","阜阳","宿州","六安","亳州","池州","宣城"];
+const JZHW_PROV = ["上海","江苏","浙江","安徽"];
+
+/* ------------------------------------------------------------------ 工具 */
+const S = {
+  today: (function(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();})()
+};
+function daysLeft(dl){
+  if(!dl) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dl);
+  if(!m) return null;
+  const t = new Date(+m[1], +m[2]-1, +m[3]).getTime();
+  return Math.round((t - S.today) / 86400000);
+}
+function isOpen(row){
+  const n = daysLeft(row.deadline);
+  return n === null ? true : n >= 0;
+}
+// 把搜索串解析成 [[or...],[or...]] ，空格=且，竖线=或
+function parseQuery(q){
+  q = (q||"").trim();
+  if(!q) return [];
+  return q.split(/\s+/).filter(Boolean).map(t =>
+    t.split(/[|,，]/).map(s => s.trim()).filter(Boolean)
+  );
+}
+// 纯 ASCII 关键词按词边界匹配，避免 "IT" 命中 "digital"、"Go" 命中 "Django"
+function termHit(hay, t){
+  if(!t) return true;
+  if(/^[\x00-\x7F]+$/.test(t)){
+    const esc = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("(^|[^A-Za-z0-9])" + esc + "([^A-Za-z0-9]|$)", "i").test(hay);
+  }
+  return hay.toLowerCase().indexOf(t.toLowerCase()) >= 0;
+}
+function matchQuery(hay, groups){
+  if(!groups.length) return true;
+  const h = hay || "";
+  for(const g of groups){ if(!g.some(t => termHit(h, t))) return false; }
+  return true;
+}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+function fmt(n){ return (n==null?"":String(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function uniq(arr){ return Array.from(new Set(arr)).sort((a,b)=>String(a).localeCompare(String(b),"zh")); }
+
+/* ------------------------------------------------------------------ 状态 */
+const state = {
+  tab: "campus",
+  q: "", pos: "", loc: "", major: "",
+  multi: {},                 // 多选 chip 字段
+  single: {},                // 单下拉字段
+  deadline: "open",
+  sort: "recordTime",
+  dir: -1,
+  page: 1,
+  pageSize: 50
+};
+
+/* ------------------------------------------------------------------ 渲染：筛选区 */
+function chipRow(label, key, options, cols){
+  const on = state.multi[key] || [];
+  return `<div class="fld"><label>${label}</label><div class="chips" data-multi="${key}">`
+    + options.map(o => `<span class="chip${on.indexOf(o)>=0?" on":""}" data-v="${esc(o)}">${esc(o)}</span>`).join("")
+    + `</div></div>`;
+}
+function selectRow(label, key, options){
+  const v = state.single[key] || "";
+  const item = o => (o && typeof o === "object") ? o : {value:o, label:o};
+  return `<div class="fld"><label>${label}</label><select data-single="${key}">`
+    + `<option value="">全部</option>`
+    + options.map(o => {
+        const it = item(o);
+        return `<option value="${esc(it.value)}"${it.value===v?" selected":""}>${esc(it.label)}</option>`;
+      }).join("")
+    + `</select></div>`;
+}
+const DL_OPTS = [["open","未截止"],["all","全部"],["soon7","7天内截止"],["soon30","30天内截止"],["over","已截止"]];
+
+function renderFilters(){
+  const isC = state.tab === "campus";
+  const D = DATA[state.tab];
+  let h = "";
+
+  h += `<div class="frow">`
+    + `<div class="fld" style="flex:1"><label>关键词</label>`
+    + `<input type="text" id="fq" placeholder="${isC?"企业名 / 岗位名 / 地点":"公告标题 / 地点"}　（空格=且，竖线=或）" value="${esc(state.q)}"></div>`
+    + (isC ? `<div class="fld" style="flex:1"><label>岗位方向</label><input type="text" id="fpos" placeholder="仅匹配岗位名，例：测试|安全|开发|软件|运维|算法" value="${esc(state.pos)}"></div>` : "")    + `</div>`;
+
+  h += `<div class="frow"><div class="fld" style="flex:1"><label>地区</label>`
+    + `<input type="text" id="floc" placeholder="${isC?"城市名，竖线=或，例：宁波|杭州|上海":"城市名或省份，竖线=或"}" value="${esc(state.loc)}">`
+    + `<span class="chip" id="jzhw">江浙沪皖</span><span class="chip" id="clrloc">清空</span></div></div>`;
+
+  if(isC){
+    h += `<div class="frow">`
+      + chipRow("类型", "type", ["校招","实习"])
+      + chipRow("学历", "educationRequirement", ["大专","本科","硕士","博士"])
+      + chipRow("届别", "graduateYear", D.dict.graduateYear)
+      + `</div>`;
+    h += `<div class="frow">`
+      + chipRow("性质", "companyNature", D.dict.companyNature)
+      + selectRow("行业", "industry", D.dict.industry)
+      + `</div>`;
+    h += `<div class="frow">`
+      + chipRow("批次", "recruitmentBatch", D.dict.recruitmentBatch)
+      + `</div>`;
+  }else{
+    h += `<div class="frow">`
+      + chipRow("学历", "educationRequirement", D.dict.educationRequirement)
+      + selectRow("省份", "province", D.dict.province)
+      + selectRow("类别", "category", D.dict.category)
+      + `<div class="fld" style="flex:1"><label>专业</label><input type="text" id="fmajor" placeholder="专业方向，竖线=或，例：计算机|软件|信息安全|网络" value="${esc(state.major)}"></div>`
+      + `</div>`;
+  }
+
+  h += `<div class="frow">`
+    + `<div class="fld"><label>截止</label><div class="chips" data-dl="1">`
+    + DL_OPTS.map(([v,t]) => `<span class="chip${state.deadline===v?" on":""}" data-v="${v}">${t}</span>`).join("")
+    + `</div></div>`
+    + `<div class="spacer"></div>`
+    + `<div class="fld"><span class="chip" id="preset">我的画像：2027届 · 本科 · 计算机/测试/安全/开发 · 江浙沪皖</span>`
+    + `<span class="chip" id="reset">全部重置</span></div>`
+    + `</div>`;
+
+  document.getElementById("filters").innerHTML = h;
+  bindFilters();
+}
+
+function bindFilters(){
+  const F = document.getElementById("filters");
+  let timer = null;
+  const debounce = fn => { clearTimeout(timer); timer = setTimeout(fn, 160); };
+
+  const fq = F.querySelector("#fq");
+  if(fq) fq.addEventListener("input", e => { state.q = e.target.value; debounce(apply); });
+  const fp = F.querySelector("#fpos");
+  if(fp) fp.addEventListener("input", e => { state.pos = e.target.value; debounce(apply); });
+  const fl = F.querySelector("#floc");
+  if(fl) fl.addEventListener("input", e => { state.loc = e.target.value; debounce(apply); });
+  const fm = F.querySelector("#fmajor");
+  if(fm) fm.addEventListener("input", e => { state.major = e.target.value; debounce(apply); });
+
+  F.querySelectorAll("[data-multi]").forEach(box => {
+    box.addEventListener("click", e => {
+      const c = e.target.closest(".chip"); if(!c) return;
+      const k = box.dataset.multi, v = c.dataset.v;
+      const arr = state.multi[k] || (state.multi[k] = []);
+      const i = arr.indexOf(v);
+      if(i >= 0) arr.splice(i,1); else arr.push(v);
+      c.classList.toggle("on");
+      apply();
+    });
+  });
+
+  F.querySelectorAll("select[data-single]").forEach(sel => {
+    sel.addEventListener("change", e => { state.single[sel.dataset.single] = e.target.value; apply(); });
+  });
+
+  const dlBox = F.querySelector("[data-dl]");
+  dlBox.addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if(!c) return;
+    state.deadline = c.dataset.v;
+    dlBox.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
+    apply();
+  });
+
+  F.querySelector("#jzhw").addEventListener("click", () => {
+    state.loc = state.tab === "campus" ? JZHW.join("|") : JZHW_PROV.join("|");
+    F.querySelector("#floc").value = state.loc; apply();
+  });
+  F.querySelector("#clrloc").addEventListener("click", () => {
+    state.loc = ""; F.querySelector("#floc").value = ""; apply();
+  });
+  F.querySelector("#preset").addEventListener("click", applyPreset);
+  F.querySelector("#reset").addEventListener("click", resetAll);
+}
+
+function applyPreset(){
+  if(state.tab === "civil") setTab("campus");
+  state.q = ""; state.major = "";
+  state.pos = "测试|安全|开发|软件|运维|算法|数据|网络|信息|计算机|IT|系统|研发|后端|前端|渗透|等保";
+  state.loc = JZHW.join("|");
+  state.multi = { type: [], educationRequirement: ["本科"], companyNature: [],
+                  recruitmentBatch: [], graduateYear: ["27届"] };
+  state.single = { industry: "" };
+  state.deadline = "open";
+  state.page = 1;
+  renderFilters(); apply();
+}
+
+function resetAll(){
+  state.q = state.pos = state.loc = state.major = "";
+  state.multi = {}; state.single = {}; state.deadline = "all"; state.page = 1;
+  state.sort = state.tab === "campus" ? "recordTime" : "recordDate"; state.dir = -1;
+  renderFilters(); apply();
+}
+
+/* ------------------------------------------------------------------ 过滤 */
+function currentRows(){
+  const D = DATA[state.tab];
+  const qg = parseQuery(state.q);
+  const pg = parseQuery(state.pos);
+  const lg = parseQuery(state.loc);
+  const mg = parseQuery(state.major);
+  const key = state.tab === "campus" ? "companyName" : "announcementTitle";
+  const extra = state.tab === "campus" ? "positionName" : "";
+  const out = [];
+
+  for(let i=0;i<D.rows.length;i++){
+    const r = D.rows[i];
+    if(qg.length){
+      const hay = r[key] + " " + (extra ? r[extra] : "") + " " + r.workLocation;
+      if(!matchQuery(hay, qg)) continue;
+    }
+    if(pg.length && !matchQuery(r.positionName, pg)) continue;
+    if(mg.length && !matchQuery(r.majorRequirement, mg)) continue;
+    if(lg.length){
+      const loc = r.workLocation + " " + (r.province||"");
+      if(!matchQuery(loc, lg)) continue;
+    }
+    let ok = true;
+    for(const k in state.multi){
+      const sel = state.multi[k];
+      if(!sel || !sel.length) continue;
+      const val = r[k] || "";
+      if(k === "educationRequirement" || k === "graduateYear"){
+        if(!sel.some(s => val.indexOf(s) >= 0)) { ok = false; break; }
+      }
+      else if(sel.indexOf(val) < 0){ ok = false; break; }
+    }
+    if(!ok) continue;
+    for(const k in state.single){
+      const v = state.single[k];
+      if(!v) continue;
+      // province 取值常为「北京/上海」这类多省组合，用包含匹配
+      if(k === "province"){ if((r[k] || "").indexOf(v) < 0) { ok = false; break; } }
+      else if(r[k] !== v){ ok = false; break; }
+    }
+    if(!ok) continue;
+
+    const n = daysLeft(r.deadline);
+    if(state.deadline === "open"   && n !== null && n < 0) continue;
+    if(state.deadline === "over"   && (n === null || n >= 0)) continue;
+    if(state.deadline === "soon7"  && !(n !== null && n >= 0 && n <= 7)) continue;
+    if(state.deadline === "soon30" && !(n !== null && n >= 0 && n <= 30)) continue;
+
+    out.push(r);
+  }
+  return out;
+}
+
+let VIEW = [];
+function apply(){
+  VIEW = currentRows();
+  sortView();
+  state.page = 1;
+  renderStats(VIEW);
+  renderTable();
+}
+
+function sortView(){
+  const k = state.sort, d = state.dir;
+  const isNum = k === "clickCount" || k === "positionCount" || k === "recruitmentNumber";
+  const isDl  = k === "deadline";
+  VIEW.sort((a,b) => {
+    let x = a[k], y = b[k];
+    if(isDl){
+      const na = daysLeft(x), nb = daysLeft(y);
+      if(na === null && nb === null) return 0;
+      if(na === null) return -1 * d;
+      if(nb === null) return 1 * d;
+      x = na; y = nb;
+      return (x - y) * d;
+    }
+    if(isNum){ x = parseFloat(x) || 0; y = parseFloat(y) || 0; return (x - y) * d; }
+    return String(x==null?"":x).localeCompare(String(y==null?"":y), "zh") * d;
+  });
+}
+
+/* ------------------------------------------------------------------ 统计 */
+function renderStats(rows){
+  const D = DATA[state.tab];
+  const total = D.rows.length;
+  const open = rows.filter(isOpen).length;
+  const soon = rows.filter(r => { const n = daysLeft(r.deadline); return n !== null && n >= 0 && n <= 7; }).length;
+
+  let h = `<div class="card"><div class="k">命中岗位</div><div class="v">${fmt(rows.length)}<small>/ ${fmt(total)}</small></div></div>`
+        + `<div class="card"><div class="k">其中未截止</div><div class="v">${fmt(open)}</div></div>`
+        + `<div class="card"><div class="k">7 天内截止</div><div class="v" style="color:var(--warn)">${fmt(soon)}</div></div>`;
+
+  h += `<div class="dists">`;
+  const dims = state.tab === "campus"
+    ? [["industry","行业 TOP"],["companyNature","企业性质"],["recruitmentBatch","招聘批次"]]
+    : [["category","公告类别 TOP"],["province","省份 TOP"],["educationRequirement","学历要求"]];
+  for(const [k,title] of dims){
+    const cnt = {};
+    for(const r of rows){ const v = r[k] || "未分类"; cnt[v] = (cnt[v]||0)+1; }
+    const top = Object.keys(cnt).map(x=>[x,cnt[x]]).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    const max = top.length ? top[0][1] : 1;
+    h += `<div class="dist"><h4>${title}</h4>`
+      + (top.length ? top.map(([n,c]) =>
+          `<div class="bar"><span class="n" title="${esc(n)}">${esc(n)}</span>`
+          + `<span class="t"><i style="width:${Math.max(2, c/max*100)}%"></i></span>`
+          + `<span class="c">${fmt(c)}</span></div>`).join("")
+        : `<div class="hint">无数据</div>`)
+      + `</div>`;
+  }
+  h += `</div>`;
+  document.getElementById("stats").innerHTML = h;
+}
+
+/* ------------------------------------------------------------------ 表格 */
+function renderHead(){
+  const cols = SCHEMA[state.tab].cols;
+  document.getElementById("thead").innerHTML = "<tr>" + cols.map(c => {
+    const on = state.sort === c.k;
+    const ar = on ? `<span class="ar">${state.dir>0?"▲":"▼"}</span>` : "";
+    return `<th data-k="${c.k}"${c.sort?"":' style="cursor:default"'}>${c.t}${ar}</th>`;
+  }).join("") + "</tr>";
+  document.querySelectorAll("#thead th").forEach((th, i) => {
+    const col = cols[i];
+    if(!col || !col.sort) return;
+    th.addEventListener("click", () => {
+      const k = col.k;
+      if(state.sort === k) state.dir = -state.dir;
+      else { state.sort = k; state.dir = (k==="deadline"||k==="clickCount")?1:-1; }
+      sortView(); state.page = 1; renderTable();
+    });
+  });
+}
+
+function actCell(r){
+  const links = [];
+  if(r.announcementUrl) links.push(`<a href="${esc(r.announcementUrl)}" target="_blank" rel="noopener">公告</a>`);
+  if(r.applicationMethod && r.applicationMethod !== r.announcementUrl)
+    links.push(`<a href="${esc(r.applicationMethod)}" target="_blank" rel="noopener">网申</a>`);
+  return links.join("") || `<span class="hint">—</span>`;
+}
+
+function dlTag(r){
+  const raw = r.deadline || "";
+  const n = daysLeft(raw);
+  if(n === null) return `<span class="nowrap">${esc(raw || "—")}</span>`;
+  let cls = "dl-ok", tip = `剩 ${n} 天`;
+  if(n < 0){ cls = "dl-over"; tip = `已过期 ${-n} 天`; }
+  else if(n <= 7){ cls = "dl-soon"; }
+  return `<span class="nowrap">${esc(raw)}<br><span class="${cls}">${tip}</span></span>`;
+}
+
+function renderTable(){
+  const cols = SCHEMA[state.tab].cols;
+  const psz = state.pageSize;
+  const pages = Math.max(1, Math.ceil(VIEW.length / psz));
+  if(state.page > pages) state.page = pages;
+  const start = (state.page - 1) * psz;
+  const slice = VIEW.slice(start, start + psz);
+
+  if(!slice.length){
+    document.getElementById("tbody").innerHTML =
+      `<tr><td colspan="${cols.length}"><div class="empty">没有符合条件的记录，试着放宽筛选条件</div></td></tr>`;
+  } else {
+    document.getElementById("tbody").innerHTML = slice.map(r => "<tr>" + cols.map(c => {
+      if(c.k === "_act") return `<td class="${c.w}">${actCell(r)}</td>`;
+      if(c.k === "deadline") return `<td class="${c.w}">${dlTag(r)}</td>`;
+      const v = r[c.k];
+      if(c.tag) return `<td class="${c.w}"><span class="tag${c.cls?" "+c.cls:""}">${esc(v||"—")}</span></td>`;
+      if(c.sort === "n") return `<td class="${c.w}">${v==null||v===""?"—":fmt(v)}</td>`;
+      const cls = (c.w||"") + (String(v||"").length > 26 ? " clip" : "");
+      return `<td class="${cls}" title="${esc(v)}">${esc(v||"—")}</td>`;
+    }).join("") + "</tr>").join("");
+  }
+
+  renderHead();
+
+  const info = VIEW.length
+    ? `第 ${fmt(start+1)}–${fmt(Math.min(start+psz, VIEW.length))} 条，共 ${fmt(VIEW.length)} 条`
+    : `共 0 条`;
+  document.getElementById("pager").innerHTML =
+      `<span class="info">${info}　·　每页
+        <select id="psz">${[20,50,100,200].map(n=>`<option${n===psz?" selected":""}>${n}</option>`).join("")}</select>
+        · 第 <input id="pj" value="${state.page}"> / ${fmt(pages)} 页</span>
+      <button id="pf" ${state.page<=1?"disabled":""}>首页</button>
+      <button id="pp" ${state.page<=1?"disabled":""}>上一页</button>
+      <button id="pn" ${state.page>=pages?"disabled":""}>下一页</button>
+      <button id="pl" ${state.page>=pages?"disabled":""}>末页</button>`;
+
+  const go = p => { state.page = Math.min(pages, Math.max(1, p)); renderTable(); };
+  const g = id => document.getElementById(id);
+  g("pf").onclick = () => go(1);
+  g("pp").onclick = () => go(state.page - 1);
+  g("pn").onclick = () => go(state.page + 1);
+  g("pl").onclick = () => go(pages);
+  g("psz").onchange = e => { state.pageSize = +e.target.value; state.page = 1; renderTable(); };
+  g("pj").onchange = e => go(parseInt(e.target.value,10) || 1);
+
+  document.getElementById("sortHint").textContent =
+    `点击表头排序 · 已按 ${(cols.find(c=>c.k===state.sort)||{t:state.sort}).t} ${state.dir>0?"升序":"降序"}`;
+}
+
+/* ------------------------------------------------------------------ 导出 */
+function exportCsv(){
+  if(!SCHEMA[state.tab]) return;   // 求职工作台页签没有表格结构，导出按钮已禁用
+  const cols = SCHEMA[state.tab].cols.filter(c => c.k !== "_act");
+  const head = cols.map(c => c.t).concat(["公告链接","网申链接/投递方式"]);
+  const lines = [head.join(",")];
+  const q = s => `"${String(s==null?"":s).replace(/"/g,'""')}"`;
+  for(const r of VIEW){
+    lines.push(cols.map(c => q(r[c.k])).concat([q(r.announcementUrl), q(r.applicationMethod)]).join(","));
+  }
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `校招驿站_${state.tab}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------------------------------------------------- 求职工作台 */
+const JOB_TABS = [
+  {k:"ledger",  label:"投递台账"},
+  {k:"resume",  label:"简历工坊"},
+  {k:"apply",   label:"网申助手"},
+  {k:"account", label:"账号与登录"},
+  {k:"profile", label:"我的档案"},
+];
+let jobTab = "ledger";
+
+function jesc(s){
+  return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+
+function jStats(led){
+  const st = (led && led.stats) || {};
+  const seq = ["待投递","已投递","笔试","面试","offer","已拒","已挂","放弃"];
+  return seq.filter(s => st[s]).map(s =>
+    `<div class="cell"><div class="n">${st[s]}</div><div class="l">${jesc(s)}</div></div>`).join("");
+}
+
+function renderLedger(){
+  const led = JOB.ledger;
+  if(!led || !led.rows || !led.rows.length){
+    return `<div class="jcard"><h3>投递台账</h3>
+      <div class="jempty">台账为空。在项目目录执行<br><br>
+      <code>python job/tracker.py --import --top 60</code><br><br>
+      从画像命中清单导入候选岗位。</div></div>`;
+  }
+  const active = led.rows.filter(r => ["待投递","已投递","笔试","面试"].includes(r.status));
+  const due = active.filter(r => r.daysLeft != null && r.daysLeft >= 0 && r.daysLeft <= 7)
+                    .sort((a,b)=> a.daysLeft - b.daysLeft);
+  const recent = active.slice(0, 14);
+
+  const rowHtml = (r) => {
+    const dl = r.daysLeft;
+    let dlCls = "dl", dlTxt = r.deadline || "尽快投递";
+    if(dl != null && dl >= 0 && dl <= 3){ dlCls = "dl urgent"; dlTxt = `剩 ${dl} 天`; }
+    else if(dl != null && dl >= 0 && dl <= 7){ dlTxt = `剩 ${dl} 天`; }
+    return `<div class="jrow">
+      <span class="co">${jesc(r.company)}</span>
+      <span class="dt">${jesc((r.position||"").slice(0,26))}</span>
+      <span class="${dlCls}">${jesc(dlTxt)}</span>
+      <span class="st">${jesc(r.status)}</span>
+    </div>`;
+  };
+
+  return `
+    <div class="jcard">
+      <h3>状态总览</h3>
+      <div class="jstat">
+        <div class="cell"><div class="n">${led.total}</div><div class="l">台账总数</div></div>
+        <div class="cell"><div class="n">${led.active}</div><div class="l">进行中</div></div>
+        <div class="cell"><div class="n">${due.length}</div><div class="l">7 天内截止</div></div>
+        ${jStats(led)}
+      </div>
+      <div class="jnote">更新于 <b>${jesc(led.updatedAt||"")}</b>　·
+        台账事实来源：<b>job/投递台账.md</b>（可直接编辑）</div>
+    </div>
+
+    ${due.length ? `<div class="jcard">
+      <h3>7 天内截止（${due.length}）</h3>
+      ${due.map(rowHtml).join("")}
+    </div>` : ""}
+
+    <div class="jcard">
+      <h3>进行中的岗位</h3>
+      ${recent.map(rowHtml).join("")}
+      ${active.length > recent.length
+        ? `<div class="jnote">还有 ${active.length - recent.length} 条未显示，完整清单见 job/投递台账.md</div>` : ""}
+    </div>`;
+}
+
+function renderResume(){
+  const list = JOB.resumes || [];
+  if(!list.length){
+    return `<div class="jcard"><h3>简历工坊</h3>
+      <div class="jempty">还没有生成过岗位专属简历。执行<br><br>
+      <code>python job/resume.py --id &lt;岗位ID&gt;</code><br>
+      <code>python job/resume.py --batch --top 10</code><br><br>
+      生成结果会出现在这里。</div></div>`;
+  }
+  if(!list.some(r => r.file === RESUME_PICK)) RESUME_PICK = list[0].file;
+  const cur = list.find(r => r.file === RESUME_PICK) || list[0];
+  return `
+    <div class="jcard">
+      <h3>已生成 ${list.length} 份岗位专属简历</h3>
+      <div class="jpick">
+        <select id="resumeSel">
+          ${list.map(r => `<option value="${jesc(r.file)}"${r.file===cur.file?" selected":""}>${jesc(r.file)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="jnote">打印成 PDF：打开 <b>job/resumes/${jesc(cur.file)}.html</b>
+        后按 Ctrl+P，选「另存为 PDF」，边距选「无」。</div>
+    </div>
+    <div class="jcard">
+      <h3>内容预览</h3>
+      <div class="jpre">${jesc(cur.md)}</div>
+    </div>`;
+}
+
+function renderApply(){
+  const keys = Object.keys(JOB.applies || {});
+  if(!keys.length){
+    return `<div class="jcard"><h3>网申助手</h3>
+      <div class="jempty">还没有生成过网申草案。执行<br><br>
+      <code>python job/apply.py --id &lt;岗位ID&gt; --json</code><br><br>
+      生成后这里会列出每个岗位要填什么。</div></div>`;
+  }
+  if(!keys.includes(APPLY_PICK)) APPLY_PICK = keys[0];
+  const d = JOB.applies[APPLY_PICK];
+  const draft = d.draft || [];
+  const ok = draft.filter(r => !r.needInput);
+  const miss = draft.filter(r => r.needInput);
+  const url = d.applicationMethod || d.announcementUrl || "";
+  return `
+    <div class="jcard">
+      <h3>选择岗位</h3>
+      <div class="jpick">
+        <select id="applySel">
+          ${keys.map(k => {
+            const x = JOB.applies[k];
+            return `<option value="${jesc(k)}"${k===APPLY_PICK?" selected":""}>${jesc(x.company)} ｜ ${jesc((x.position||"").slice(0,40))}</option>`;
+          }).join("")}
+        </select>
+      </div>
+      <div class="jnote">
+        截止 <b>${jesc(d.deadline||"")}</b>　
+        ${url ? `投递入口 <a class="jlink" href="${jesc(url)}" target="_blank" rel="noopener">${jesc(url)}</a>` : "（该岗位无网申链接）"}
+      </div>
+    </div>
+    <div class="jcard">
+      <h3>可直接填写（${ok.length} 项）</h3>
+      <div class="jgrid">
+        ${ok.map(r => `<div class="jitem"><div class="k">${jesc(r.label || r.formNames[0])}</div><div class="v">${jesc(r.value)}</div></div>`).join("")}
+      </div>
+    </div>
+    ${miss.length ? `<div class="jcard">
+      <h3>需要先补档案（${miss.length} 项）</h3>
+      <div class="jgrid">
+        ${miss.map(r => `<div class="jitem miss"><div class="k">${jesc(r.label || r.formNames[0])}${r.required?" · 必填":""}</div><div class="v">待补录</div></div>`).join("")}
+      </div>
+      <div class="jnote">补录后重新导出即可刷新这里。可用：<br>
+        <code>python job/profile.py --set &lt;档案路径&gt; "值"</code></div>
+    </div>` : ""}`;
+}
+
+function renderAccount(){
+  const a = JOB.accounts;
+  if(!a || !a.sites || !Object.keys(a.sites).length){
+    return `<div class="jcard"><h3>账号与登录</h3>
+      <div class="jempty">账号库尚未生成。在项目目录执行<br><br>
+      <code>python job/accounts.py --sync</code><br><br>
+      从岗位链接扫描出需要注册的站点。<br>
+      注意：不同企业是独立账号体系，这里按「企业站点」而非「平台」统计。</div></div>`;
+  }
+  const sites = a.sites;
+  const keys = Object.keys(sites);
+  const ST = ["未注册","待验证","已注册","已登录"];
+  const statusCount = {}; ST.forEach(s => statusCount[s]=0);
+  keys.forEach(k => { const s=sites[k].status||"未注册"; statusCount[s]=(statusCount[s]||0)+1; });
+  const ready = keys.filter(k => ["已注册","已登录"].includes(sites[k].status));
+
+  // 按「站点类型」分组。
+  // 注意这里**没有**「注册一次投多家」的聚合平台 —— 实测证明本数据源里
+  // 不存在这种入口：hotjob/51job 系每家企业都是独立 SU 站点，账号不通用。
+  // 能区分的只有：拆得出企业的「企业自有站」，和拆不出企业的
+  // 「多企业混合」入口（一个链接挂多家，只能逐条点进岗位看归属）。
+  const comp = keys.filter(k => sites[k].siteType === "企业自有站");
+  const mixed = keys.filter(k => sites[k].siteType === "多企业混合");
+
+  // 企业站按覆盖岗位数排序 —— 覆盖面广的值得优先注册
+  const byJobs = (arr) => arr.slice().sort((x,y) =>
+    (sites[y].jobIds||[]).length - (sites[x].jobIds||[]).length);
+  const topMixed = byJobs(mixed).slice(0, 20);
+  const topComp = byJobs(comp).filter(k => (sites[k].jobIds||[]).length >= 2).slice(0, 40);
+
+  const siteRow = (k) => {
+    const s = sites[k];
+    const n = (s.jobIds||[]).length;
+    const st = s.status || "未注册";
+    const readyCls = ["已注册","已登录"].includes(st) ? "st" : "dl";
+    const cos = (s.companies||[]).slice(0,2).map(jesc).join("、");
+    const meta = [s.platformName, cos].filter(Boolean).map(jesc).join("　·　");
+    return `<div class="jrow">
+      <div class="co">${jesc(k)}
+        <span style="font-weight:400;color:var(--fg3);font-size:11.5px">　${meta}</span></div>
+      <div class="dt">${n} 个岗位</div>
+      <div class="${readyCls}">${jesc(st)}</div>
+    </div>`;
+  };
+
+  return `<div class="jcard">
+    <h3>账号与登录</h3>
+    <div class="jnote">
+      <b>为什么按「站点」而不是「平台」统计</b>：同一套招聘系统（如 Moka、北森、
+      51job）下，每家企业是独立站点、独立账号，账号不互通。所以需要注册的数量按企业算。
+      <br><br>
+      <b>没有「注册一次投多家」的捷径</b>：本数据源里不存在这种入口。
+      51job/Hotjob 系每家企业是独立的 SU 站点（登录页与会话都按 SU id 隔离），
+      逐个注册是绕不过去的。
+    </div>
+    <div class="jstat">
+      <div class="cell"><div class="n">${keys.length}</div><div class="l">站点总数</div></div>
+      <div class="cell"><div class="n">${statusCount["未注册"]||0}</div><div class="l">未注册</div></div>
+      <div class="cell"><div class="n">${ready.length}</div><div class="l">可投递</div></div>
+      <div class="cell"><div class="n">${mixed.length}</div><div class="l">多企业入口</div></div>
+    </div>
+  </div>
+
+  <div class="jcard">
+    <h3>第一步：企业自有站（按覆盖岗位数排序，取前 40）</h3>
+    <div class="jnote">每家单独注册。只列出覆盖 ≥2 个岗位的站点 ——
+      只挂 1 个岗位的企业站，单独注册通常不划算。</div>
+    ${topComp.length ? topComp.map(siteRow).join("") : `<div class="jempty">暂无企业站。</div>`}
+  </div>
+
+  <div class="jcard">
+    <h3>第二步：多企业入口（需逐条打开岗位确认归属）</h3>
+    <div class="jnote">这些链接下挂着多家企业，但拆不出各自的站点 ——
+      <b>不存在注册一次就都能投</b>。做法是点进岗位详情看它属于哪家企业，
+      再按那家企业的站点注册。</div>
+    ${topMixed.length ? topMixed.map(siteRow).join("") : `<div class="jempty">暂无多企业入口。</div>`}
+  </div>
+
+  <div class="jcard">
+    <h3>怎么注册 / 登录</h3>
+    <div class="jnote">
+      注册登录必须你本人操作：主流平台用<b>手机号 + 短信验证码</b>或微信扫码，
+      验证码只有你能收到。我做的是「打开登录页 + 记住会话 + 之后自动填表」。
+    </div>
+    <div class="jpre"><code>node job/login.mjs --site &lt;站点键&gt;        # 打开该站登录页，你完成登录
+node job/login.mjs --site &lt;站点键&gt; --check  # 探测登录状态并回填
+node job/fill.mjs  --site &lt;站点键&gt;          # 登录后自动填表（不提交）
+python job/accounts.py --set &lt;站点键&gt; --status 已注册 --note "已实名"</code></div>
+    <div class="jnote">
+      会话 Cookie 保存在项目内的独立浏览器 profile（<code>job/.browser</code>），
+      与其他浏览器隔离；不保存密码、不保存验证码。
+    </div>
+  </div>`;
+}
+
+function renderProfile(){
+  const p = JOB.profile;
+  if(!p){
+    return `<div class="jcard"><h3>我的档案</h3>
+      <div class="jempty">档案尚未建立。执行 <code>python job/profile.py --init</code></div></div>`;
+  }
+  const flat = [];
+  const walk = (o, prefix) => {
+    if(o && typeof o === "object" && "value" in o && "source" in o){
+      flat.push({path:prefix, ...o}); return;
+    }
+    if(Array.isArray(o)){ o.forEach((v,i)=>walk(v, prefix+"["+i+"]")); return; }
+    if(o && typeof o === "object"){ Object.keys(o).forEach(k => walk(o[k], prefix?prefix+"."+k:k)); }
+  };
+  walk(p, "");
+  const known = flat.filter(f => f.source !== "unknown" && f.value);
+  const miss  = flat.filter(f => f.source === "unknown" || !f.value);
+  const pct = flat.length ? Math.round(known.length / flat.length * 100) : 0;
+
+  const group = (arr) => {
+    const g = {};
+    arr.forEach(f => {
+      const top = f.path.split(".")[0].split("[")[0];
+      (g[top] = g[top] || []).push(f);
+    });
+    return g;
+  };
+  const LABEL = {identity:"身份信息", contact:"联系方式", education:"教育经历",
+                 internships:"实习经历", projects:"项目经历", awards:"荣誉奖励",
+                 certificates:"技能证书", intent:"求职意向"};
+
+  const card = (title, arr, missMode) => {
+    const g = group(arr);
+    const inner = Object.keys(g).map(k => `
+      <h4>${jesc(LABEL[k] || k)}</h4>
+      <div class="jgrid">
+        ${g[k].map(f => {
+          const short = f.path.split(".").slice(-1)[0];
+          return missMode
+            ? `<div class="jitem miss"><div class="k">${jesc(short)}</div><div class="v">待补录</div></div>`
+            : `<div class="jitem"><div class="k">${jesc(short)}</div><div class="v">${jesc(f.value)}</div></div>`;
+        }).join("")}
+      </div>`).join("");
+    return `<div class="jcard"><h3>${title}</h3>${inner || '<div class="jnote">（无）</div>'}</div>`;
+  };
+
+  return `
+    <div class="jcard">
+      <h3>档案完整度</h3>
+      <div class="jstat">
+        <div class="cell"><div class="n">${pct}%</div><div class="l">完整度</div></div>
+        <div class="cell"><div class="n">${known.length}</div><div class="l">已确定字段</div></div>
+        <div class="cell"><div class="n">${miss.length}</div><div class="l">待补录</div></div>
+      </div>
+      <div class="jnote">档案事实来源：<b>job/profile.json</b>。
+        这份档案同时驱动简历生成与网申预填——<b>补一次，处处复用</b>。
+        命令：<code>python job/profile.py --set &lt;路径&gt; "值"</code></div>
+    </div>
+    ${miss.length ? card(`待补录（${miss.length} 项）`, miss, true) : ""}
+    ${card(`已确定（${known.length} 项）`, known, false)}`;
+}
+
+function renderJob(){
+  const host = document.getElementById("jobView");
+  const body = {ledger:renderLedger, resume:renderResume,
+                apply:renderApply, account:renderAccount,
+                profile:renderProfile}[jobTab]();
+  host.innerHTML = `
+    <div class="jtabs">
+      ${JOB_TABS.map(t => `<button class="jtab${t.k===jobTab?" on":""}" data-j="${t.k}">${t.label}</button>`).join("")}
+    </div>
+    ${body}`;
+  host.querySelectorAll(".jtab").forEach(b => b.addEventListener("click", () => {
+    jobTab = b.dataset.j; renderJob();
+  }));
+  const rs = host.querySelector("#resumeSel");
+  if(rs) rs.addEventListener("change", e => { RESUME_PICK = e.target.value; renderJob(); });
+  const as = host.querySelector("#applySel");
+  if(as) as.addEventListener("change", e => { APPLY_PICK = e.target.value; renderJob(); });
+}
+
+let JOB = {}, RESUME_PICK = "", APPLY_PICK = "";
+
+/* ------------------------------------------------------------------ 切换 */
+function setTab(t){
+  // 求职工作台是独立的视图分支：它的数据结构与表格型页签差别太大，
+  // 硬塞进 SCHEMA 会污染排序/筛选/分页那套通用逻辑。
+  if(t === "job"){
+    state.tab = t;
+    document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    document.getElementById("dataView").style.display = "none";
+    document.getElementById("jobView").style.display = "";
+    const ex = document.getElementById("exportBtn");
+    ex.disabled = true; ex.style.opacity = ".4";
+    document.getElementById("sortHint").textContent = "";
+    renderJob();
+    return;
+  }
+  document.getElementById("dataView").style.display = "";
+  document.getElementById("jobView").style.display = "none";
+  const exb = document.getElementById("exportBtn");
+  exb.disabled = false; exb.style.opacity = "";
+  state.tab = t;
+  Object.assign(state, {q:"", pos:"", loc:"", major:"", multi:{}, single:{}, page:1});
+  state.deadline = "all";
+  state.sort = t === "campus" ? "recordTime" : "recordDate";
+  state.dir = -1;
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  renderFilters(); apply();
+}
+
+/* ------------------------------------------------------------------ 启动 */
+let DATA = {};
+
+// 列式压缩包 -> 对象数组（字典字段还原为字面量）
+function hydrate(pack){
+  const f = pack.fields, dicts = pack.dicts || {};
+  const idx = {};
+  for(let i=0;i<f.length;i++) idx[f[i]] = i;
+  const df = Object.keys(dicts);
+  const n = pack.data.length;
+  const rows = new Array(n);
+  for(let i=0;i<n;i++){
+    const src = pack.data[i], o = {};
+    for(let j=0;j<f.length;j++) o[f[j]] = src[j];
+    for(let k=0;k<df.length;k++){ const key = df[k]; o[key] = dicts[key][src[idx[key]]] || ""; }
+    rows[i] = o;
+  }
+  return { rows, dict: pack.opts, meta: pack.meta };
+}
+
+(async function boot(){
+  try{
+    const raw = JSON.parse(document.getElementById("payload").textContent);
+    const [campus, civil] = await Promise.all([inflate(raw.campus), inflate(raw.civil)]);
+    DATA.campus = hydrate(campus);
+    DATA.civil  = hydrate(civil);
+    JOB = raw.job || {};
+  }catch(e){
+    document.getElementById("boot").textContent = "数据集解压失败：" + e.message;
+    return;
+  }
+
+  const m = DATA.campus.meta || {};
+  document.getElementById("meta").innerHTML =
+      `<span>数据快照 <b>${esc(m.fetched_at||"")}</b></span>`
+    + `<span>校招 <b>${fmt(DATA.campus.rows.length)}</b></span>`
+    + `<span>公考事业编 <b>${fmt(DATA.civil.rows.length)}</b></span>`
+    + `<span>来源 <b>api.xiaozhaoyizhan.com</b></span>`;
+
+  document.getElementById("tabs").innerHTML =
+    Object.keys(SCHEMA).map(k => `<button class="tab" data-t="${k}">${SCHEMA[k].label}</button>`).join("")
+    + `<button class="tab" data-t="job">求职工作台</button>`;
+  document.querySelectorAll("#tabs .tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
+
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    const nxt = cur === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", nxt);
+    document.getElementById("themeBtn").textContent = nxt === "light" ? "深色" : "浅色";
+  });
+  document.getElementById("exportBtn").addEventListener("click", exportCsv);
+
+  document.getElementById("boot").style.display = "none";
+  document.getElementById("app").style.display = "";
+  setTab("campus");
+})();
+
+})();
+</script>
+</body>
+</html>
